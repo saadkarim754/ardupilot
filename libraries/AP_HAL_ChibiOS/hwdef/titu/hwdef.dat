@@ -1,0 +1,94 @@
+# 1. MCU Definition
+MCU STM32F4xx STM32F405xx
+
+# 2. Bootloader Board ID (Arbitrary unique number for custom boards)
+APJ_BOARD_ID 1042
+
+# 3. Flash Configuration
+FLASH_SIZE_KB 1024
+
+# 4. Storage Configuration
+define HAL_STORAGE_SIZE 32768
+
+# 5. Clock Setup
+OSCILLATOR_HZ 16000000
+
+# 5. USB Connections
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+
+# 6. Serial Order (OTG1 is the USB port, making it the primary console)
+SERIAL_ORDER OTG1
+
+# 7. SWD Debugging Pins
+PA13 JTMS-SWDIO SWD
+PA14 JTCK-SWCLK SWD
+
+
+
+# ==========================================
+# Phase 2: Communication Arteries
+# ==========================================
+
+# --- UARTs (Serial Ports) ---
+# USART1: ELRS Receiver
+PA9 USART1_TX USART1
+PA10 USART1_RX USART1
+
+# USART3: GPS Module
+PB10 USART3_TX USART3
+PB11 USART3_RX USART3
+
+# UART4: ESP32-S3 Coprocessor Link
+PC10 UART4_TX UART4
+PC11 UART4_RX UART4
+
+# USART6: OTF (On-The-Fly / Telemetry)
+PC6 USART6_TX USART6
+PC7 USART6_RX USART6
+
+# Map serial ports to ArduPilot logical ports (SERIAL1, SERIAL2, etc.)
+UART_ORDER USART1 USART3 UART4 USART6
+
+# --- SPI1 Bus (IMU: ICM-42688-P) ---
+PA5 SPI1_SCK SPI1
+PA6 SPI1_MISO SPI1
+PA7 SPI1_MOSI SPI1
+PA4 GYRO_CS CS
+PC4 GYRO_EXTI INPUT PULLUP
+
+# Define the SPI Device
+SPIDEV icm42688 SPI1 DEVID1 GYRO_CS MODE3 2*MHZ 8*MHZ
+IMU Invensensev3 SPI:icm42688 ROTATION_NONE
+
+# --- I2C1 Bus (Barometer & Compass) ---
+PB6 I2C1_SCL I2C1
+PB7 I2C1_SDA I2C1
+I2C_ORDER I2C1
+
+# Map Sensors to I2C bus
+BARO SPL06 I2C:0:0x76
+COMPASS QMC5883L I2C:0:0x0D false ROTATION_NONE
+
+
+# ==========================================
+# Phase 3: Actuation & Peripherals
+# ==========================================
+
+# --- PWM Motor Outputs ---
+# Mapped to TIM5 based on your PA0-PA3 schematic nets
+PA0 TIM5_CH1 TIM5 PWM(1) GPIO(50)
+PA1 TIM5_CH2 TIM5 PWM(2) GPIO(51)
+PA2 TIM5_CH3 TIM5 PWM(3) GPIO(52)
+PA3 TIM5_CH4 TIM5 PWM(4) GPIO(53)
+
+# --- Battery Sensing ---
+# ADC_VBAT mapped to PC1 (ADC Channel 11)
+PC1 BATT_VOLTAGE_SENS ADC1 SCALE(1)
+
+# --- Status LED ---
+# Status-LED mapped to PB0
+PB0 LED_STATUS OUTPUT LOW GPIO(64)
+
+
+
