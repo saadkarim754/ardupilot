@@ -55,6 +55,30 @@ TITU is a revolutionary custom flight controller designed for the **Arduino of d
 
 ---
 
+## Hardware Images
+
+### PCB Design Renditions
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="Front-easy-eda-rendition.png" alt="TITU Front View" width="400"/>
+      <br><b>Front View - Component Side</b>
+    </td>
+    <td align="center">
+      <img src="back-easy-eda-rendition.png" alt="TITU Back View" width="400"/>
+      <br><b>Back View - Trace Side</b>
+    </td>
+  </tr>
+</table>
+
+### Manufactured PCB
+
+![TITU Manufactured PCB - JLCPCB](PCB-actual.png)  
+*Manufactured custom flight controller PCB featuring dual-chip architecture: STM32F405 for flight control and ESP32-S3 for AI/swarming*
+
+---
+
 ## Building & Flashing
 
 ### Prerequisites
