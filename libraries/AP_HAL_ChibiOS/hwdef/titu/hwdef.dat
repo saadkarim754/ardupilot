@@ -6,9 +6,14 @@ APJ_BOARD_ID 1042
 
 # 3. Flash Configuration
 FLASH_SIZE_KB 1024
+FLASH_RESERVE_START_KB 64
 
 # 4. Storage Configuration
-define HAL_STORAGE_SIZE 32768
+define HAL_STORAGE_SIZE 15360
+STORAGE_FLASH_PAGE 2
+
+# 4b. Minimize flash footprint to fit with 64KB bootloader
+include ../include/minimize_fpv_osd.inc
 
 # 5. Clock Setup
 OSCILLATOR_HZ 16000000
@@ -18,7 +23,7 @@ PA11 OTG_FS_DM OTG1
 PA12 OTG_FS_DP OTG1
 
 # 6. Serial Order (OTG1 is the USB port, making it the primary console)
-SERIAL_ORDER OTG1
+SERIAL_ORDER OTG1 USART1 USART3 UART4 USART6
 
 # 7. SWD Debugging Pins
 PA13 JTMS-SWDIO SWD
@@ -48,7 +53,6 @@ PC6 USART6_TX USART6
 PC7 USART6_RX USART6
 
 # Map serial ports to ArduPilot logical ports (SERIAL1, SERIAL2, etc.)
-UART_ORDER USART1 USART3 UART4 USART6
 
 # --- SPI1 Bus (IMU: ICM-42688-P) ---
 PA5 SPI1_SCK SPI1
@@ -59,7 +63,7 @@ PC4 GYRO_EXTI INPUT PULLUP
 
 # Define the SPI Device
 SPIDEV icm42688 SPI1 DEVID1 GYRO_CS MODE3 2*MHZ 8*MHZ
-IMU Invensensev3 SPI:icm42688 ROTATION_NONE
+IMU Invensensev3 SPI:icm42688 ROTATION_YAW_270
 
 # --- I2C1 Bus (Barometer & Compass) ---
 PB6 I2C1_SCL I2C1
@@ -68,6 +72,10 @@ I2C_ORDER I2C1
 
 # Map Sensors to I2C bus
 BARO SPL06 I2C:0:0x76
+BARO SPL06 I2C:0:0x77
+define AP_BARO_BACKEND_DEFAULT_ENABLED 0
+define AP_BARO_SPL06_ENABLED 1
+define HAL_BARO_ALLOW_INIT_NO_BARO
 COMPASS QMC5883L I2C:0:0x0D false ROTATION_NONE
 
 
@@ -90,5 +98,12 @@ PC1 BATT_VOLTAGE_SENS ADC1 SCALE(1)
 # Status-LED mapped to PB0
 PB0 LED_STATUS OUTPUT LOW GPIO(64)
 
+define HAL_BUZZER_ENABLED 0
 
+# ==========================================
+# Phase 4: Default Parameter Overrides
+# ==========================================
+# These are baked into firmware as defaults for the
+# 70g brushed micro drone (8520 motors, 75mm props, X-frame)
 
+env DEFAULT_PARAMETERS '@ROMFS/defaults.parm'

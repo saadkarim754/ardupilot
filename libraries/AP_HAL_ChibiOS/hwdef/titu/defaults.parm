@@ -1,0 +1,58 @@
+# Titu 70g Brushed Micro Drone - Default Parameters
+# 8520 coreless motors, 75mm props, X-frame, 1S LiPo
+
+# --- IMU Orientation ---
+AHRS_ORIENTATION 6
+
+# --- Brushed Motor Configuration ---
+MOT_PWM_TYPE 3
+RC_SPEED 16000
+MOT_THST_EXPO 0.60
+MOT_SPIN_ARM 0.10
+MOT_SPIN_MIN 0.15
+
+# --- Motor Output Remapping (Physical-to-Logical) ---
+SERVO1_FUNCTION 34
+SERVO2_FUNCTION 36
+SERVO3_FUNCTION 33
+SERVO4_FUNCTION 35
+
+# --- Serial Port Protocols ---
+# SERIAL1 = USART1 (ELRS Receiver)
+SERIAL1_PROTOCOL 23
+SERIAL1_BAUD 420
+
+# SERIAL2 = USART3 (GPS - Beitian BE-122)
+SERIAL2_PROTOCOL 5
+SERIAL2_BAUD 115
+
+# SERIAL3 = UART4 (ESP32-S3 MAVLink)
+SERIAL3_PROTOCOL 2
+SERIAL3_BAUD 115
+
+# --- Battery Monitoring (1S LiPo) ---
+BATT_MONITOR 4
+BATT_VOLT_PIN 11
+BATT_VOLT_MULT 10.0
+BATT_ARM_VOLT 3.5
+BATT_LOW_VOLT 3.4
+BATT_CRT_VOLT 3.3
+
+# --- PID Tuning (Conservative for 70g micro) ---
+ATC_ANG_PIT_P 3.5
+ATC_ANG_RLL_P 3.5
+ATC_RAT_PIT_P 0.08
+ATC_RAT_PIT_I 0.08
+ATC_RAT_PIT_D 0.001
+ATC_RAT_RLL_P 0.08
+ATC_RAT_RLL_I 0.08
+ATC_RAT_RLL_D 0.001
+ATC_RAT_YAW_P 0.12
+ATC_RAT_YAW_I 0.012
+
+# --- Gyro Filter (Higher for micro drone vibrations) ---
+INS_GYRO_FILTER 40
+
+# --- Safety & Companion Computer Overrides ---
+LOG_BACKEND_TYPE 0
+FS_THR_ENABLE 0

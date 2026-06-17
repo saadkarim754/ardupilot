@@ -174,6 +174,13 @@ The `hwdef.dat` file defines all hardware mappings:
 ```
 MCU STM32F4xx STM32F405xx
 FLASH_SIZE_KB 1024
+FLASH_RESERVE_START_KB 64
+
+# Storage Configuration
+define HAL_STORAGE_SIZE 15360
+STORAGE_FLASH_PAGE 2
+include ../include/minimize_fpv_osd.inc
+
 APJ_BOARD_ID 1042
 OSCILLATOR_HZ 16000000
 
@@ -181,6 +188,10 @@ OSCILLATOR_HZ 16000000
 SPIDEV icm42688 SPI1 DEVID1 GYRO_CS MODE3 2*MHZ 8*MHZ
 IMU Invensensev3 SPI:icm42688 ROTATION_NONE
 BARO SPL06 I2C:0:0x76
+BARO SPL06 I2C:0:0x77
+define AP_BARO_BACKEND_DEFAULT_ENABLED 0
+define AP_BARO_SPL06_ENABLED 1
+define HAL_BARO_ALLOW_INIT_NO_BARO
 COMPASS QMC5883L I2C:0:0x0D false ROTATION_NONE
 
 # Communications
@@ -233,33 +244,42 @@ ESP32-S3 → UART4 → STM32F405
 
 After flashing, configure these essential parameters in **Mission Planner** or **QGroundControl:**
 
-### Vehicle Setup
-```
+### Vehicle Setup (Brushed Coreless Motors)
+```text
 FRAME_CLASS = 1 (Quad)
 FRAME_TYPE = 1 (X Frame)
-MOT_PWM_TYPE = PWM
+MOT_PWM_TYPE = 3 (Brushed Motors - Direct Drive)
+RC_SPEED = 16000 (16kHz PWM frequency)
+ARMING_CHECK = 0 (Optional: Disable pre-arm checks for bench testing only)
+LOG_BACKEND_TYPE = 0 (Disable logging to fix pre-arm error since no SD card exists)
+AHRS_ORIENTATION = 8 or 12 (Adjust based on physical IMU orientation, e.g., Roll 180 or Pitch 180)
 ```
 
-### Communication
-```
-SERIAL1_PROTOCOL = 2 (MAVLink v2)
-SERIAL1_BAUD = 115200
-SERIAL3_PROTOCOL = 0 or Custom (for ESP32)
+### Communication (ESP32 MAVLink)
+```text
+SERIAL1_PROTOCOL = 2 (MAVLink v2 for ELRS)
+SERIAL1_BAUD = 115
+SERIAL3_PROTOCOL = 2 (MAVLink v2 for ESP32 coprocessor)
+SERIAL3_BAUD = 115 (115200 bps)
 ```
 
-### Power
-```
-BATT_MONITOR = 4 (Voltage Divide)
+### Power (1S LiPo)
+```text
+BATT_MONITOR = 4 (Analog Voltage and Current)
 BATT_VOLT_PIN = 11
-BATT_VOLT_MULT = 1.0  (calibrate after build)
+BATT_VOLT_MULT = 10.0 (Calibrate to exact 1S voltage)
+BATT_ARM_VOLT = 3.5 (Minimum arming voltage for 1S)
+BATT_LOW_VOLT = 3.4
+BATT_CRT_VOLT = 3.3
 ```
 
-### Sensors
-```
+### Sensors & Calibration
+```text
 INS_ACCEL_ID = 0x42688000  (ICM-42688 SPI)
 BARO_EXT_BUS = 0           (SPL06 I2C:0)
 COMPASS_EXTERNAL = 1       (QMC5883L I2C:0)
 ```
+**Note on Compass Calibration:** Set the **Fitness** level to **Relaxed** in the Mission Planner calibration screen, and ensure the drone is rotated across all 3 axes (Pitch, Roll, Yaw) to ensure the calibration completes successfully.
 
 ---
 
@@ -357,6 +377,23 @@ See [Flashing via ST-Link](#flashing-via-st-link) section above.
 | openocd: ST-Link not detected | Check USB cable, verify ST-Link drivers |
 | Flash verification fails | Try with `--verify` flag separately |
 | Sensors not detected | Verify I2C/SPI bus configuration in QGroundControl |
+| Mission Planner won't connect (LED blinks rapidly) | Board is stuck in bootloader; ensure `FLASH_RESERVE_START_KB 64` is set in `hwdef.dat` and firmware is reflashed |
+| Mission Planner connects but IMU horizon is frozen and "Config Error: Baro: unable to initialise driver" is printed | The `minimize_fpv_osd.inc` script strips unused barometers, causing the SPL06 to be disabled. Add `define AP_BARO_SPL06_ENABLED 1` and `define HAL_BARO_ALLOW_INIT_NO_BARO` (no trailing `1`) to `hwdef.dat` so ArduPilot can initialize the Baro or bypass it safely without panicking. |
+| Pre-arm: Logging Failed | The board has no SD card or flash chip for flight logs. Set parameter `LOG_BACKEND_TYPE` to `0` (None) in Mission Planner to disable blackbox logging. This does NOT affect calibration saves. |
+| HUD / Horizon is inverted or moves the wrong way | The IMU's physical orientation on the PCB doesn't match the software default. Change the `AHRS_ORIENTATION` parameter in Mission Planner (e.g., try `8` for Roll 180 or `12` for Pitch 180) until the 3D model moves correctly. |
+
+### 4. ESP32-Camera (OV2640) Integration and Heating Issue
+**Symptom:** Camera module gets excessively hot and fails to communicate with the ESP32 coprocessor.
+
+**Diagnostic Steps:**
+Before modifying any hardware, perform these multimeter checks to isolate the actual cause of the massive current draw (which is typically a physical short or mis-insertion, not just logic-level leakage):
+1. **Identify the Heat Source:** Determine exactly what is getting hot — the camera sensor IC itself, the LDOs (U6/U7), or a nearby capacitor. 
+2. **Resistance to GND (Power Off):** Measure resistance from the `2V8C` and `1V5C` nets to ground. A near-0Ω reading indicates a genuine dead short, which is a common cause of unexpected heat.
+3. **Voltage Sag (Power On):** Measure the actual voltage on `2V8C` and `1V5C` with the camera connected. If a rail sags significantly under load, it confirms excess current draw on that specific rail.
+4. **Current Draw:** Measure the total current from the TPS regulator (`3v6_tps_output`) with the camera connected vs. disconnected. This isolates how much power the camera subsystem is actually sinking.
+5. **Verify FPC Insertion & Pinout:** Check if the 24-pin FPC cable might be inserted upside-down. If reversed, the 1.5V rail (Pin 10) shorts to the camera's GND (Pin 15), which will cause severe heating. Also verify that the specific camera module you purchased matches the standard 24-pin FPC pinout (especially the locations of GND, AVDD, and DVDD).
+
+*(Note: While there is a known logic-level mismatch between the ESP32's 3.3V outputs and the OV2640's 2.8V IO, the resulting diode leakage current is typically in the low milliamps. This causes minor power waste, but not the multi-watt dissipation required to make the sensor physically hot to the touch. Do not replace the 2.8V LDO with a 3.3V one, as this would push the OV2640's `DOVDD` and `AVDD` rails above their absolute maximum rated 3.0V.)*
 
 ---
 
