@@ -105,5 +105,3 @@ define HAL_BUZZER_ENABLED 0
 # ==========================================
 # These are baked into firmware as defaults for the
 # 70g brushed micro drone (8520 motors, 75mm props, X-frame)
-
-env DEFAULT_PARAMETERS '@ROMFS/defaults.parm'
